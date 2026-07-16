@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LATCH — The risk layer for tokenized equities</title>
+<meta name="description" content="LATCH is the risk layer for tokenized equities on Robinhood Chain. Stock Tokens trade 24/7; their price feeds update 24/5. LATCH scores the gap.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/favicon-180.png">
+<!-- Social preview. REPLACE the domain below with your live URL (e.g. yourname.github.io/latch) so X/Discord render the card. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="LATCH — The risk layer for tokenized equities">
+<meta property="og:description" content="Your collateral trades all week. Its price feed doesn't.">
+<meta property="og:image" content="https://REPLACE_WITH_YOUR_DOMAIN/assets/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LATCH — The risk layer for tokenized equities">
+<meta name="twitter:description" content="Your collateral trades all week. Its price feed doesn't.">
+<meta name="twitter:image" content="https://REPLACE_WITH_YOUR_DOMAIN/assets/og-cover.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#0B0806;--slate:#16110C;--surface:#1D160F;--rule:#2B2219;--rule-lit:#3C3020;
+    --paper:#F0EBE4;--muted:#98897A;--dim:#5E5142;
+    --amber:#FFA928;--amber-soft:#FFC061;--amber-dim:#5C4318;
+    --live:#5ED0E0;--live-dim:#193F47;--danger:#F2545B;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --sans:'IBM Plex Sans',system-ui,sans-serif;
+    --serif:'IBM Plex Serif',Georgia,serif;
+    --gut:clamp(20px,5vw,64px);--ease:cubic-bezier(.2,.7,.2,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  body{background:var(--void);color:var(--paper);font-family:var(--sans);font-size:16px;
+    line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  ::selection{background:var(--amber);color:var(--void)}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:2px}
+
+  .backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+    background:radial-gradient(135% 95% at 50% -15%,#26160a 0%,#170e07 40%,#0B0806 66%,#070403 100%)}
+  .orb{position:absolute;border-radius:50%;filter:blur(85px);will-change:transform,margin}
+  .orb.o1{width:62vw;height:62vw;top:-20%;left:-12%;
+    background:radial-gradient(circle,rgba(255,142,24,.30),transparent 68%);animation:float1 26s var(--ease) infinite alternate}
+  .orb.o2{width:70vw;height:70vw;bottom:-26%;right:-16%;
+    background:radial-gradient(circle,rgba(255,95,12,.24),transparent 70%);animation:float2 34s var(--ease) infinite alternate}
+  .orb.o3{width:48vw;height:48vw;top:26%;left:34%;
+    background:radial-gradient(circle,rgba(255,186,70,.16),transparent 72%);animation:float3 22s ease-in-out infinite alternate}
+  .orb.o4{width:42vw;height:42vw;bottom:4%;left:-8%;
+    background:radial-gradient(circle,rgba(94,208,224,.075),transparent 72%);animation:float2 30s var(--ease) infinite alternate}
+  @keyframes float1{to{transform:translate(12%,9%) scale(1.16)}}
+  @keyframes float2{to{transform:translate(-11%,-7%) scale(1.22)}}
+  @keyframes float3{0%{transform:translate(-6%,0) scale(1);opacity:.6}100%{transform:translate(9%,7%) scale(1.28);opacity:1}}
+  .grid{position:absolute;inset:0;opacity:.4;
+    background-image:radial-gradient(rgba(255,170,90,.09) 1px,transparent 1px);background-size:34px 34px;
+    mask-image:radial-gradient(ellipse 100% 80% at 50% 0%,#000 25%,transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 0%,#000 25%,transparent 80%);
+    animation:drift 34s linear infinite}
+  @keyframes drift{to{background-position:34px 34px}}
+  .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,8,6,.12),rgba(11,8,6,.5) 55%,rgba(11,8,6,.74))}
+  .progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
+    background:linear-gradient(90deg,var(--amber),var(--amber-soft));box-shadow:0 0 10px rgba(255,169,40,.8);transition:width .1s linear}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 var(--gut)}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber)}
+
+  /* badges */
+  .badge{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.14em;
+    text-transform:uppercase;padding:4px 9px;border-radius:2px;border:1px solid;display:inline-flex;
+    align-items:center;gap:7px;white-space:nowrap}
+  .badge i{width:6px;height:6px;border-radius:50%;flex:none}
+  .badge.real{color:var(--live);border-color:var(--live-dim);background:rgba(94,208,224,.06)}
+  .badge.real i{background:var(--live);box-shadow:0 0 8px var(--live);animation:pulse 1.6s infinite}
+  .badge.demo{color:var(--amber);border-color:var(--amber-dim);background:rgba(255,169,40,.06)}
+  .badge.demo i{background:var(--amber)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* TICKER TAPE */
+  .tape{border-bottom:1px solid var(--rule);background:rgba(11,8,6,.72);overflow:hidden;position:relative;z-index:2}
+  .tape-track{display:flex;white-space:nowrap;width:max-content;animation:tape 40s linear infinite}
+  .tape:hover .tape-track{animation-play-state:paused}
+  .tape-item{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;font-family:var(--mono);
+    font-size:11px;letter-spacing:.08em;border-right:1px solid var(--rule);color:var(--muted)}
+  .tape-item b{font-weight:600}
+  .tape-item i{width:5px;height:5px;border-radius:50%;flex:none}
+  .tp-stale i{background:var(--amber);box-shadow:0 0 7px var(--amber)}.tp-stale b{color:var(--amber)}
+  .tp-live i{background:var(--live);box-shadow:0 0 7px var(--live)}.tp-live b{color:var(--live)}
+  @keyframes tape{to{transform:translateX(-50%)}}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,8,6,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
+  .nav-in{display:flex;align-items:center;gap:16px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+  .brand svg{width:26px;height:26px;display:block}
+  .brand .ring-o,.brand .ring-i{transition:stroke-dashoffset 1.2s var(--ease)}
+  .brand span{font-family:var(--mono);font-weight:600;letter-spacing:.22em;font-size:14px}
+  .status-pill{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:var(--mono);
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border-radius:2px;
+    border:1px solid var(--rule);color:var(--muted);white-space:nowrap;transition:color .3s,border-color .3s}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none}
+  .status-pill[data-state="open"]{color:var(--live);border-color:var(--live-dim)}
+  .status-pill[data-state="open"] .dot{background:var(--live);box-shadow:0 0 8px var(--live);animation:pulse 2s infinite}
+  .status-pill[data-state="closed"]{color:var(--amber);border-color:var(--amber-dim)}
+  .status-pill[data-state="closed"] .dot{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulse 2s infinite}
+
+  /* HERO */
+  header{padding:clamp(52px,8vw,96px) 0 clamp(44px,6vw,72px);position:relative;z-index:1}
+  h1{font-family:var(--serif);font-weight:500;font-size:clamp(32px,5.4vw,60px);line-height:1.08;
+    letter-spacing:-.02em;margin:18px 0 0;max-width:16ch}
+  h1 em{font-style:normal;color:var(--amber);text-shadow:0 0 34px rgba(255,169,40,.4)}
+  .lede{margin-top:22px;max-width:60ch;color:var(--muted);font-size:clamp(15px,1.6vw,18px)}
+  .lede strong{color:var(--paper);font-weight:500}
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+  .reveal.d1{transition-delay:.06s}.reveal.d2{transition-delay:.12s}
+  .reveal.d3{transition-delay:.18s}.reveal.d4{transition-delay:.24s}
+
+  /* CLOCK */
+  .clock{margin-top:clamp(38px,5vw,56px);border:1px solid var(--rule);border-radius:4px;
+    background:linear-gradient(180deg,rgba(21,30,42,.9),rgba(8,11,17,.6));
+    box-shadow:0 30px 80px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.03);
+    overflow:hidden;backdrop-filter:blur(6px)}
+  .clock-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+  .clock-head h2{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+  .clock-head .note{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
+  .strip-scroll{overflow-x:auto;padding:26px 18px 12px;scrollbar-width:thin}
+  .strip{display:grid;grid-template-columns:repeat(168,1fr);gap:1px;min-width:680px;height:74px;position:relative}
+  .hr{background:#182131;border-radius:.5px;align-self:end;height:30%;transform:scaleY(.15);
+    transform-origin:bottom;opacity:0;transition:transform .5s var(--ease),opacity .4s,height .25s,background .25s}
+  .hr.shown{transform:scaleY(1);opacity:1}
+  .hr.on{background:var(--live);height:100%;box-shadow:0 0 7px rgba(94,208,224,.5)}
+  .now{position:absolute;top:-10px;bottom:-6px;width:1px;background:var(--amber);box-shadow:0 0 12px var(--amber);
+    pointer-events:none;opacity:0;transition:opacity .6s,left .8s var(--ease)}
+  .now.shown{opacity:1}
+  .now::before{content:'';position:absolute;top:-3px;left:-3px;width:7px;height:7px;border-radius:50%;
+    background:var(--amber);box-shadow:0 0 10px var(--amber)}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);min-width:680px;border-top:1px solid var(--rule);margin-top:10px}
+  .days span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--muted);padding:8px 0 0;
+    text-align:center;border-right:1px solid var(--rule)}
+  .days span:last-child{border-right:0}
+  .days span.weekend{color:var(--amber)}
+  .clock-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--rule)}
+  .stat{padding:16px 18px;border-right:1px solid var(--rule)}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .stat b.amber{color:var(--amber)}.stat b.live{color:var(--live)}
+  .stat small{display:block;margin-top:3px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--muted)}
+
+  /* CTA */
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{display:inline-flex;align-items:center;gap:8px;position:relative;overflow:hidden;font-family:var(--mono);
+    font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;padding:13px 22px;border-radius:2px;
+    text-decoration:none;border:1px solid var(--rule);color:var(--paper);
+    transition:border-color .18s,color .18s,transform .18s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.primary{background:var(--amber);color:var(--void);border-color:var(--amber);font-weight:600}
+  .btn.primary:hover{box-shadow:0 8px 30px -8px rgba(255,169,40,.6)}
+  .btn.primary::after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-18deg);
+    animation:sheen 4.5s ease-in-out infinite}
+  @keyframes sheen{0%,72%{left:-60%}86%,100%{left:130%}}
+  .btn.ghost:hover{border-color:var(--muted)}
+
+  section{padding:clamp(56px,8vw,96px) 0;border-top:1px solid var(--rule);position:relative;z-index:1}
+  .sec-head{max-width:64ch;margin-bottom:clamp(32px,4vw,48px)}
+  .sec-head .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .sec-head h2{font-family:var(--serif);font-weight:500;font-size:clamp(24px,3.4vw,38px);line-height:1.15;
+    letter-spacing:-.015em;margin-top:14px}
+  .sec-head p{margin-top:14px;color:var(--muted);max-width:58ch}
+
+  /* SPOTS */
+  .spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1px;background:var(--rule);
+    border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+  .spot{background:linear-gradient(180deg,var(--slate),rgba(8,11,17,.4));padding:24px 22px 22px;display:flex;
+    flex-direction:column;gap:12px;position:relative;transition:background .25s}
+  .spot::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--amber);
+    transform:scaleY(0);transform-origin:top;transition:transform .3s var(--ease)}
+  .spot:hover{background:linear-gradient(180deg,var(--surface),rgba(8,11,17,.4))}
+  .spot:hover::before{transform:scaleY(1)}
+  .spot code{font-family:var(--mono);font-size:12px;color:var(--amber);background:var(--amber-dim);padding:4px 8px;
+    border-radius:2px;align-self:flex-start;letter-spacing:.02em}
+  .spot h3{font-family:var(--sans);font-weight:600;font-size:17px;letter-spacing:-.01em}
+  .spot p{font-size:14.5px;color:var(--muted);line-height:1.6}
+  .spot .src{margin-top:auto;padding-top:10px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--dim);border-top:1px solid var(--rule)}
+
+  /* ── LIVE FEED SESSION (REAL) ── */
+  .board{border:1px solid var(--rule);border-radius:4px;overflow:hidden;
+    background:linear-gradient(180deg,var(--slate),rgba(8,11,17,.5));
+    box-shadow:0 30px 80px -50px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.03)}
+  .board-head{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--rule);
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .board-head .badge{margin-left:auto}
+  .board-main{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:0}
+  @media(max-width:640px){.board-main{grid-template-columns:1fr}}
+  .bcell{padding:22px 20px;border-right:1px solid var(--rule)}
+  .bcell:last-child{border-right:0}
+  @media(max-width:640px){.bcell{border-right:0;border-bottom:1px solid var(--rule)}}
+  .bstate{display:flex;align-items:center;gap:11px}
+  .bstate .lamp{width:11px;height:11px;border-radius:50%;flex:none}
+  .bstate b{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:.02em}
+  .bstate.stale .lamp{background:var(--amber);box-shadow:0 0 12px var(--amber);animation:pulse 2s infinite}
+  .bstate.stale b{color:var(--amber)}
+  .bstate.live .lamp{background:var(--live);box-shadow:0 0 12px var(--live);animation:pulse 2s infinite}
+  .bstate.live b{color:var(--live)}
+  .blabel{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+  .bbig{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-.01em}
+  .bbig.amber{color:var(--amber)}
+  .bsub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:5px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px;border-top:1px solid var(--rule)}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;
+    padding:6px 11px;border:1px solid var(--rule);border-radius:2px;color:var(--muted)}
+  .chip b{color:var(--paper);font-weight:600}
+  .chip i{width:5px;height:5px;border-radius:50%;flex:none}
+  .chip.stale i{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+  .chip.live i{background:var(--live);box-shadow:0 0 6px var(--live)}
+  .board-foot{padding:12px 18px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+
+  /* ── GAP MONITOR (DEMO) ── */
+  .monitor{position:relative;border:1px dashed var(--amber-dim);border-radius:4px;overflow:hidden;
+    background:linear-gradient(180deg,var(--slate),rgba(8,11,17,.5));
+    box-shadow:0 30px 80px -50px rgba(0,0,0,.9)}
+  .mon-head{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--rule);
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .mon-head .badge{margin-left:auto}
+  .tabs{display:flex;gap:1px;background:var(--rule);border-bottom:1px solid var(--rule);overflow-x:auto}
+  .tab{flex:1;min-width:96px;background:var(--slate);border:0;cursor:pointer;font-family:var(--mono);font-size:13px;
+    font-weight:600;letter-spacing:.06em;color:var(--muted);padding:14px 10px;transition:background .2s,color .2s;position:relative}
+  .tab:hover{color:var(--paper)}
+  .tab[aria-selected="true"]{color:var(--paper);background:var(--surface)}
+  .tab[aria-selected="true"]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:var(--amber);box-shadow:0 0 10px var(--amber)}
+  .tab small{display:block;font-weight:400;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;margin-top:3px;color:var(--dim)}
+  .mon-body{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:0}
+  @media(max-width:720px){.mon-body{grid-template-columns:1fr}}
+  .chart-cell{padding:22px 20px;border-right:1px solid var(--rule);min-width:0}
+  @media(max-width:720px){.chart-cell{border-right:0;border-bottom:1px solid var(--rule)}}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:14px;font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+  .lg{display:flex;align-items:center;gap:7px;color:var(--muted)}
+  .lg i{width:14px;height:2px;border-radius:2px}
+  .lg.oracle i{background:var(--amber)}.lg.market i{background:var(--live)}
+  .chartbox{position:relative;width:100%;height:190px}
+  .chartbox svg{width:100%;height:100%;overflow:visible}
+  .divergence-note{margin-top:12px;font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;
+    align-items:center;gap:8px;flex-wrap:wrap}
+  .divergence-note b{color:var(--amber);font-weight:600}
+  .gauge-cell{padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center}
+  .gauge-wrap{position:relative;width:150px;height:150px}
+  .gauge-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge-num b{font-family:var(--mono);font-size:38px;font-weight:600;line-height:1;letter-spacing:-.02em}
+  .gauge-num small{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-top:4px}
+  .verdict{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+    padding:5px 12px;border-radius:2px;border:1px solid;margin-top:4px}
+  .flags-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+  .flag{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;padding:3px 7px;border-radius:2px;
+    border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+  .flag.warn{color:var(--amber);border-color:var(--amber-dim);background:rgba(255,169,40,.06)}
+  .flag.bad{color:var(--danger);border-color:#4A2226;background:rgba(242,84,91,.06)}
+  .mon-foot{padding:12px 18px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+
+  /* STATUS */
+  .ship{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+  .ship-row{background:var(--slate);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:17px 20px;transition:background .2s}
+  .ship-row:hover{background:var(--surface)}
+  .ship-row .what{font-size:15px;flex:1;min-width:200px}
+  .ship-row .what code{font-family:var(--mono);font-size:13px;color:var(--amber)}
+  .tag{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;
+    padding:4px 9px;border-radius:2px;white-space:nowrap;border:1px solid var(--rule);color:var(--muted)}
+  .tag.live{color:var(--live);border-color:var(--live-dim)}.tag.build{color:var(--amber);border-color:var(--amber-dim)}
+  .ship-row.token{background:linear-gradient(90deg,rgba(255,169,40,.07),var(--slate) 60%)}
+  .ship-row.token::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+  .ship-row.token{position:relative}
+  .ca{display:inline-block;margin-top:6px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--dim)}
+  .ca b{color:var(--amber);font-weight:600;user-select:all}
+
+  /* DISCLOSURE */
+  .disclose{border:1px solid var(--amber-dim);background:rgba(255,169,40,.04);border-radius:4px;padding:24px;display:grid;gap:14px}
+  .disclose h3{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+  .disclose p{font-size:14.5px;color:var(--muted);line-height:1.65;max-width:74ch}
+  .disclose p strong{color:var(--paper);font-weight:500}
+
+  footer{border-top:1px solid var(--rule);padding:44px 0;position:relative;z-index:1}
+  .foot-in{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+  .foot-in .brand span{color:var(--muted)}
+  .foot-links{margin-left:auto;display:flex;gap:22px}
+  .foot-links a{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+  .foot-links a:hover{color:var(--paper)}
+  .legal{margin-top:28px;padding-top:22px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--dim);line-height:1.65;max-width:78ch}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+    .reveal{opacity:1;transform:none}.hr{opacity:1;transform:none}.now{opacity:1}
+  }
+</style>
+</head>
+<body>
+
+<div class="backdrop" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div>
+  <div class="grid"></div><div class="scrim"></div>
+</div>
+<div class="progress" id="prog" aria-hidden="true"></div>
+
+<div class="tape" aria-hidden="true"><div class="tape-track" id="tape"></div></div>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path class="ring-o" d="M16 3a13 13 0 1 1-9.2 22.2" stroke="#FFA928" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="82" stroke-dashoffset="82"/>
+        <path class="ring-i" d="M16 9a7 7 0 1 1-4.95 11.95" stroke="#E9ECF2" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="44" stroke-dashoffset="44"/>
+        <circle cx="16" cy="16" r="2" fill="#FFA928"/>
+      </svg><span>LATCH</span>
+    </a>
+    <div class="status-pill" id="pill"><i class="dot"></i><span id="pill-text">Reading market status…</span></div>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="wrap">
+    <p class="eyebrow reveal">The risk layer for tokenized equities · Robinhood Chain</p>
+    <h1 class="reveal d1">Your collateral trades all week. Its price feed <em>doesn't.</em></h1>
+    <p class="lede reveal d2">Stock Tokens trade 24/7 on-chain. The Chainlink feeds that price them update <strong>24/5</strong>, following US market hours. LATCH scores what happens in the hours between — and tells you before your position finds out.</p>
+
+    <div class="clock reveal d3">
+      <div class="clock-head">
+        <h2>Feed coverage · one week</h2>
+        <span class="badge real"><i></i>Live</span>
+        <span class="note" id="clock-note">America/New_York</span>
+      </div>
+      <div class="strip-scroll">
+        <div class="strip" id="strip" role="img" aria-label="A 168-hour week. Lit bars are hours when the equity price feed is live; dim bars are hours when it holds a stale value."></div>
+        <div class="days" id="days"></div>
+      </div>
+      <div class="clock-foot">
+        <div class="stat"><b class="live" data-count="32.5" data-suffix="h">0h</b><small>Feed live / week</small></div>
+        <div class="stat"><b class="amber" data-count="135.5" data-suffix="h">0h</b><small>Feed stale / week</small></div>
+        <div class="stat"><b class="amber" data-count="80.7" data-suffix="%">0%</b><small>Of the week, blind</small></div>
+        <div class="stat"><b id="next-label">—</b><small id="next-sub">Next transition</small></div>
+      </div>
+    </div>
+
+    <div class="cta-row reveal d4">
+      <a class="btn primary" href="#sessions">See the live feed status</a>
+      <a class="btn ghost" href="#status">Build status</a>
+    </div>
+  </div>
+</header>
+
+<!-- BLIND SPOTS -->
+<section id="spots">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Four blind spots</p>
+      <h2>Every one of these is readable on-chain today. Most lending markets read none of them.</h2>
+      <p>These aren't predictions. They're documented behaviours of the feeds and tokens that leveraged positions on this chain already depend on.</p>
+    </div>
+    <div class="spots">
+      <div class="spot reveal"><code>marketStatus == 5</code><h3>The weekend hole</h3>
+        <p>When the market is closed — weekends, holidays, unscheduled halts — the feed holds its last value. Chainlink's own guidance is that protocols should pause or restrict activity in this state. The token keeps trading on Uniswap regardless.</p>
+        <p class="src">Chainlink · 24/5 US Equities guide</p></div>
+      <div class="spot reveal d1"><code>oraclePaused()</code><h3>The silent one</h3>
+        <p>While a corporate action is processed, the token's oracle is paused. Robinhood's docs state the flag is advisory and not enforced on-chain — a paused oracle can still return a value. A protocol that never checks it liquidates on a stale price and throws no error.</p>
+        <p class="src">Robinhood Chain · Oracles &amp; price feeds</p></div>
+      <div class="spot reveal d2"><code>uiMultiplier()</code><h3>The drift</h3>
+        <p>Dividends are reinvested into the token through a multiplier, so a Stock Token tracks total return, not share price. The two diverge over time. Value collateral against the share price and you are valuing the wrong number.</p>
+        <p class="src">Robinhood Chain · Stock Tokens</p></div>
+      <div class="spot reveal d3"><code>sequencerUptimeFeed</code><h3>The single node</h3>
+        <p>This is an L2. During a sequencer outage, feeds go stale while positions stay open. The uptime feed and its grace period have to be checked before any price is trusted — and after it, before any liquidation fires.</p>
+        <p class="src">Robinhood Chain · Oracles &amp; price feeds</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE FEED SESSION — REAL -->
+<section id="sessions">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="row"><p class="eyebrow">Live feed session</p><span class="badge real"><i></i>Real · your browser clock</span></div>
+      <h2>Right now, this is the state every price feed on the chain is in.</h2>
+      <p>US equity feeds share one schedule. This panel reads live from the market calendar — no simulation. When it says stale, every Stock Token feed on Robinhood Chain is holding its last value while the tokens keep trading.</p>
+    </div>
+
+    <div class="board reveal d1">
+      <div class="board-head"><i class="dot" style="background:var(--live)"></i> US equity feed session <span class="badge real"><i></i>Live</span></div>
+      <div class="board-main">
+        <div class="bcell">
+          <div class="blabel">Current state</div>
+          <div class="bstate" id="sess-state"><span class="lamp"></span><b>—</b></div>
+          <div class="bsub" id="sess-clock">America/New_York · --:--</div>
+        </div>
+        <div class="bcell">
+          <div class="blabel" id="sess-a-label">Feed last fresh</div>
+          <div class="bbig amber" id="sess-a-big">—</div>
+          <div class="bsub" id="sess-a-sub">—</div>
+        </div>
+        <div class="bcell">
+          <div class="blabel" id="sess-b-label">Feed resumes</div>
+          <div class="bbig" id="sess-b-big">—</div>
+          <div class="bsub" id="sess-b-sub">—</div>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="board-foot">Session status is real. Per-asset halts &amp; corporate actions require the on-chain read — in progress</div>
+    </div>
+  </div>
+</section>
+
+<!-- GAP MONITOR — DEMO -->
+<section id="monitor">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="row"><p class="eyebrow">Gap Monitor</p><span class="badge demo"><i></i>Demo · synthetic data</span></div>
+      <h2>A preview of the scoring product, on made-up numbers.</h2>
+      <p>This is a temporary demo of what LATCH returns per asset once the on-chain scoring engine ships. The prices below are synthetic — the amber line is a frozen oracle, the cyan line a moving market, and the shape between them is the risk LATCH is built to measure.</p>
+    </div>
+
+    <div class="monitor reveal d1">
+      <div class="mon-head"><i class="dot" style="background:var(--amber)"></i> Gap Monitor <span class="badge demo"><i></i>Demo preview</span></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="mon-body">
+        <div class="chart-cell">
+          <div class="chart-legend">
+            <span class="lg oracle"><i></i>Oracle price (feed)</span>
+            <span class="lg market"><i></i>Market price (DEX)</span>
+          </div>
+          <div class="chartbox"><svg id="chart" viewBox="0 0 520 190" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+          <div class="divergence-note">Peak divergence this window: <b id="gap-val">—</b><span id="gap-msg"></span></div>
+        </div>
+        <div class="gauge-cell">
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#182131" stroke-width="9"/>
+              <circle id="gauge-arc" cx="60" cy="60" r="52" fill="none" stroke="var(--amber)" stroke-width="9"
+                stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="326.7"
+                style="transition:stroke-dashoffset 1s var(--ease),stroke .4s"/>
+            </svg>
+            <div class="gauge-num"><b id="gauge-num">0</b><small>Gap risk</small></div>
+          </div>
+          <div class="verdict" id="verdict">—</div>
+          <div class="flags-row" id="flags"></div>
+        </div>
+      </div>
+      <div class="mon-foot">Demo values · not investment advice · replaced by live on-chain scoring at launch</div>
+    </div>
+  </div>
+</section>
+
+<!-- STATUS -->
+<section id="status">
+  <div class="wrap">
+    <div class="sec-head reveal"><p class="eyebrow">Build status</p><h2>What's real, what's demo, what isn't built.</h2>
+      <p>Nothing here is labelled live unless it reads real data right now.</p></div>
+    <div class="ship reveal d1">
+      <div class="ship-row token"><span class="what">$LATCH — staking, API limits, model governance<br><span class="ca" id="latch-ca">CA · <b>added at launch on Virtuals</b></span></span><span class="tag build">Launching today · Virtuals</span></div>
+      <div class="ship-row"><span class="what">Week clock &amp; feed-session state — real market calendar</span><span class="tag live">Live · real</span></div>
+      <div class="ship-row"><span class="what">Gap Monitor — oracle-vs-market visualiser</span><span class="tag build">Demo</span></div>
+      <div class="ship-row"><span class="what">Gap Risk Score — on-chain scoring engine</span><span class="tag build">In progress</span></div>
+      <div class="ship-row"><span class="what">Per-asset feed read — halts, <code>oraclePaused()</code>, <code>uiMultiplier()</code></span><span class="tag build">In progress</span></div>
+      <div class="ship-row"><span class="what">Risk API — metered read access for agents and integrators</span><span class="tag">Planned</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- RISKS -->
+<section id="risks">
+  <div class="wrap">
+    <div class="sec-head reveal"><p class="eyebrow">Read this first</p><h2>What you're actually holding.</h2></div>
+    <div class="disclose reveal d1">
+      <div><h3>Stock Tokens are not shares</h3>
+        <p>They are <strong>tokenised debt securities</strong> issued by Robinhood Assets (Jersey) Limited. They give economic exposure to an underlying equity but confer no legal or beneficial rights in it, and no shareholder rights. Issuer credit risk is part of your position, and part of any score LATCH produces.</p></div>
+      <div><h3>Availability is restricted</h3>
+        <p>Stock Tokens are <strong>not available to US persons</strong>, and are restricted in a number of other jurisdictions. LATCH is a read-only analytics tool and is not an offer to buy, sell, or hold anything.</p></div>
+      <div><h3>LATCH is read-only</h3>
+        <p>LATCH takes no custody, holds no keys, and executes nothing. It reads public chain state and returns a score. <strong>It is not investment advice</strong>, and a low score is not a safety guarantee.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-in">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path d="M16 3a13 13 0 1 1-9.2 22.2" stroke="#7A8A9D" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M16 9a7 7 0 1 1-4.95 11.95" stroke="#7A8A9D" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="2" fill="#7A8A9D"/></svg><span>LATCH</span>
+      </a>
+      <div class="foot-links"><a href="#spots">Blind spots</a><a href="#sessions">Live status</a><a href="#monitor">Demo</a><a href="#status">Build</a></div>
+    </div>
+    <p class="legal">LATCH is an independent project. It is not affiliated with, endorsed by, sponsored by, or connected to Robinhood Markets, Inc. or any of its subsidiaries. "Robinhood" and "Robinhood Chain" are used only to identify the network LATCH reads from. Nothing here is financial, investment, legal, or tax advice.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var OPEN_H=9.5,CLOSE_H=16;
+  var DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var TICKERS=['NVDA','AAPL','GOOG','QQQ','TSLA','MSFT','AMZN','META'];
+
+  requestAnimationFrame(function(){
+    var o=document.querySelector('.ring-o'),i=document.querySelector('.ring-i');
+    if(o)o.style.strokeDashoffset='0';if(i)i.style.strokeDashoffset='0';
+  });
+
+  function etParts(d){
+    var f=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',
+      hour:'numeric',minute:'numeric',hour12:false}).formatToParts(d);
+    var o={};f.forEach(function(p){o[p.type]=p.value});
+    var days={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+    var h=parseInt(o.hour,10);if(h===24)h=0;
+    return{dow:days[o.weekday],hour:h,min:parseInt(o.minute,10)};
+  }
+  function stripIndex(p){return ((p.dow+6)%7)*24+p.hour+p.min/60;}
+  function isOpen(p){if(p.dow===0||p.dow===6)return false;var t=p.hour+p.min/60;return t>=OPEN_H&&t<CLOSE_H;}
+  function pad(n){return n<10?'0'+n:''+n;}
+  function fmtDur(h){var H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0;}
+    return H+'h '+pad(M)+'m';}
+  function hoursUntilNextOpen(p){var t=p.hour+p.min/60,d=p.dow;
+    if(d>=1&&d<=5&&t<OPEN_H)return OPEN_H-t;var acc=24-t;d=(d+1)%7;
+    while(d===0||d===6){acc+=24;d=(d+1)%7;}return acc+OPEN_H;}
+  function nextOpenDay(p){var d=p.dow,t=p.hour+p.min/60;
+    if(d>=1&&d<=5&&t<OPEN_H)return d;var nd=(d+1)%7;while(nd===0||nd===6)nd=(nd+1)%7;return nd;}
+  function hoursSinceLastClose(p){var t=p.hour+p.min/60,d=p.dow;
+    if(d>=1&&d<=5&&t>=CLOSE_H)return t-CLOSE_H;var acc=t+(24-CLOSE_H);d=(d+6)%7;
+    while(d===0||d===6){acc+=24;d=(d+6)%7;}return acc;}
+  function lastCloseDay(p){var d=p.dow,t=p.hour+p.min/60;
+    if(d>=1&&d<=5&&t>=CLOSE_H)return d;var cd=(d+6)%7;while(cd===0||cd===6)cd=(cd+6)%7;return cd;}
+
+  /* strip */
+  var strip=document.getElementById('strip'),bars=[];
+  for(var i=0;i<168;i++){var day=Math.floor(i/24),hr=i%24;var b=document.createElement('i');
+    b.className='hr';if(day<=4&&(hr+1)>OPEN_H&&hr<CLOSE_H)b.className+=' on';strip.appendChild(b);bars.push(b);}
+  var needle=document.createElement('div');needle.className='now';strip.appendChild(needle);
+  var days=document.getElementById('days');
+  ['MON','TUE','WED','THU','FRI','SAT','SUN'].forEach(function(n,i){var s=document.createElement('span');
+    s.textContent=n;if(i>=5)s.className='weekend';days.appendChild(s);});
+  function bootStrip(){if(reduce){bars.forEach(function(b){b.classList.add('shown')});needle.classList.add('shown');return;}
+    bars.forEach(function(b,idx){setTimeout(function(){b.classList.add('shown')},idx*4);});
+    setTimeout(function(){needle.classList.add('shown')},168*4+120);}
+
+  /* ── main tick: clock + real session board + tape ── */
+  function tick(){
+    var p=etParts(new Date());
+    var open=isOpen(p);
+    needle.style.left=(stripIndex(p)/168*100)+'%';
+
+    // nav pill
+    var pill=document.getElementById('pill'),txt=document.getElementById('pill-text');
+    pill.setAttribute('data-state',open?'open':'closed');
+    txt.textContent=open?'Feed live · market open':'Feed stale · market closed';
+
+    // hero next transition
+    var lbl=document.getElementById('next-label'),sub=document.getElementById('next-sub');
+    if(open){var left=CLOSE_H-(p.hour+p.min/60);
+      lbl.innerHTML=left.toFixed(1)+'<span style="font-size:14px">h</span>';lbl.className='live';sub.textContent='Until feed goes stale';}
+    else{var u=hoursUntilNextOpen(p);
+      lbl.innerHTML=u.toFixed(1)+'<span style="font-size:14px">h</span>';lbl.className='amber';sub.textContent='Blind until next open';}
+    document.getElementById('clock-note').textContent='America/New_York · '+pad(p.hour)+':'+pad(p.min);
+
+    // REAL session board
+    var st=document.getElementById('sess-state');
+    st.className='bstate '+(open?'live':'stale');
+    st.querySelector('b').textContent=open?'FEED LIVE':'FEED STALE';
+    document.getElementById('sess-clock').textContent='America/New_York · '+pad(p.hour)+':'+pad(p.min)+' · '+DAY[p.dow];
+
+    var aL=document.getElementById('sess-a-label'),aB=document.getElementById('sess-a-big'),aS=document.getElementById('sess-a-sub');
+    var bL=document.getElementById('sess-b-label'),bB=document.getElementById('sess-b-big'),bS=document.getElementById('sess-b-sub');
+    if(open){
+      var sinceOpen=(p.hour+p.min/60)-OPEN_H;
+      aL.textContent='Feed live for';aB.textContent=fmtDur(sinceOpen);aB.className='bbig';aS.textContent='since 09:30 ET open';
+      bL.textContent='Feed freezes in';bB.textContent=fmtDur(CLOSE_H-(p.hour+p.min/60));bB.className='bbig amber';bS.textContent='at 16:00 ET close';
+    }else{
+      var since=hoursSinceLastClose(p);
+      aL.textContent='Feed frozen for';aB.textContent=fmtDur(since);aB.className='bbig amber';
+      aS.textContent='since '+DAY[lastCloseDay(p)]+' 16:00 ET close';
+      bL.textContent='Feed resumes in';bB.textContent=fmtDur(hoursUntilNextOpen(p));bB.className='bbig';
+      bS.textContent='at '+DAY[nextOpenDay(p)]+' 09:30 ET open';
+    }
+
+    // chips (all real, same session)
+    var chips=document.getElementById('chips');
+    if(chips.childElementCount===0){
+      TICKERS.slice(0,4).forEach(function(t){var c=document.createElement('span');
+        c.className='chip';c.dataset.t=t;c.innerHTML='<i></i><b>'+t+'</b> <span class="s"></span>';chips.appendChild(c);});
+    }
+    chips.querySelectorAll('.chip').forEach(function(c){
+      c.className='chip '+(open?'live':'stale');
+      c.querySelector('.s').textContent=open?'live':'stale';});
+
+    // tape
+    var tape=document.getElementById('tape');
+    var html='';for(var r=0;r<2;r++){TICKERS.forEach(function(t){
+      html+='<span class="tape-item tp-'+(open?'live':'stale')+'"><i></i><b>'+t+'</b> '+(open?'FEED LIVE':'FEED STALE')+'</span>';});}
+    tape.innerHTML=html;
+  }
+  tick();setInterval(tick,20000);
+
+  /* count-up */
+  function countUp(el){var target=parseFloat(el.getAttribute('data-count')),suf=el.getAttribute('data-suffix')||'';
+    if(reduce){el.textContent=target+suf;return;}var dur=1100,t0=null;
+    function step(t){if(!t0)t0=t;var k=Math.min((t-t0)/dur,1);var v=target*(1-Math.pow(1-k,3));
+      el.textContent=(target%1?v.toFixed(1):Math.round(v))+suf;if(k<1)requestAnimationFrame(step);else el.textContent=target+suf;}
+    requestAnimationFrame(step);}
+
+  var io=new IntersectionObserver(function(en){en.forEach(function(e){if(!e.isIntersecting)return;
+    e.target.classList.add('in');e.target.querySelectorAll('[data-count]').forEach(countUp);io.unobserve(e.target);});},{threshold:.18});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+
+  var io2=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){bootStrip();io2.disconnect();}});},{threshold:.3});
+  io2.observe(document.querySelector('.clock'));
+
+  /* ── GAP MONITOR (DEMO) ── */
+  var ASSETS={
+    NVDA:{score:84,verdict:'DENY',flags:[['EARNINGS T+1','bad'],['FEED STALE','warn']],vol:1.0,gap:'−11.4%',msg:'earnings drop while the feed reads Friday\u2019s close',seed:7},
+    AAPL:{score:51,verdict:'REVIEW',flags:[['FEED STALE','warn'],['THIN POOL','']],vol:.5,gap:'−4.1%',msg:'weekend drift on shallow DEX liquidity',seed:3},
+    GOOG:{score:77,verdict:'DENY',flags:[['ORACLE PAUSED','bad'],['MULT DRIFT','warn']],vol:.72,gap:'−8.7%',msg:'oracle paused mid corporate action, still returning a value',seed:11},
+    QQQ:{score:28,verdict:'ALLOW',flags:[['FEED STALE','warn']],vol:.28,gap:'−1.9%',msg:'contained; index basket cushions the gap',seed:5}
+  };
+  var ORDER=['NVDA','AAPL','GOOG','QQQ'],C=326.7;
+  function color(s){return s>=70?'var(--danger)':s>=45?'var(--amber)':'var(--live)';}
+  function vStyle(v){if(v==='DENY')return{c:'var(--danger)',b:'#4A2226',bg:'rgba(242,84,91,.08)'};
+    if(v==='REVIEW')return{c:'var(--amber)',b:'var(--amber-dim)',bg:'rgba(255,169,40,.08)'};
+    return{c:'var(--live)',b:'var(--live-dim)',bg:'rgba(94,208,224,.08)'};}
+  function rng(seed){var s=seed;return function(){s=(s*9301+49297)%233280;return s/233280;};}
+  function buildChart(a){
+    var svg=document.getElementById('chart'),W=520,H=190,pad=8,n=64,r=rng(a.seed);
+    var mkt=[],y=H*0.42,freezeAt=Math.floor(n*0.42);
+    for(var i=0;i<n;i++){var drift=(r()-0.5)*10*a.vol;if(i>freezeAt)drift+=a.vol*1.1;
+      y=Math.max(pad+6,Math.min(H-pad-6,y+drift));mkt.push(y);}
+    var oracle=[],last=mkt[0];
+    for(var j=0;j<n;j++){if(j<=freezeAt){last=mkt[j];oracle.push(mkt[j]);}else oracle.push(last);}
+    function path(arr){var p='';for(var k=0;k<arr.length;k++){var x=pad+(W-2*pad)*(k/(arr.length-1));
+      p+=(k?'L':'M')+x.toFixed(1)+' '+arr[k].toFixed(1);}return p;}
+    var fx=pad+(W-2*pad)*(freezeAt/(n-1)),lastX=W-pad;
+    var gapTop=Math.min(oracle[n-1],mkt[n-1]),gapBot=Math.max(oracle[n-1],mkt[n-1]);
+    svg.innerHTML=
+      '<rect x="'+fx.toFixed(1)+'" y="0" width="'+(W-pad-fx).toFixed(1)+'" height="'+H+'" fill="rgba(255,169,40,.05)"/>'
+      +'<line x1="'+fx.toFixed(1)+'" y1="0" x2="'+fx.toFixed(1)+'" y2="'+H+'" stroke="rgba(255,169,40,.35)" stroke-width="1" stroke-dasharray="3 3"/>'
+      +'<text x="'+(fx+6).toFixed(1)+'" y="14" fill="#FFA928" font-family="IBM Plex Mono" font-size="9" letter-spacing="1">MARKET CLOSED</text>'
+      +'<line x1="'+(lastX-3)+'" y1="'+gapTop.toFixed(1)+'" x2="'+(lastX-3)+'" y2="'+gapBot.toFixed(1)+'" stroke="#F2545B" stroke-width="1.5"/>'
+      +'<path d="'+path(oracle)+'" fill="none" stroke="#FFA928" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="ln" style="stroke-dasharray:1400;stroke-dashoffset:'+(reduce?0:1400)+'"/>'
+      +'<path d="'+path(mkt)+'" fill="none" stroke="#5ED0E0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="ln" style="stroke-dasharray:1400;stroke-dashoffset:'+(reduce?0:1400)+'"/>'
+      +'<circle cx="'+lastX+'" cy="'+oracle[n-1].toFixed(1)+'" r="3" fill="#FFA928"/>'
+      +'<circle cx="'+lastX+'" cy="'+mkt[n-1].toFixed(1)+'" r="3" fill="#5ED0E0"/>';
+    if(!reduce)requestAnimationFrame(function(){svg.querySelectorAll('.ln').forEach(function(p){
+      p.style.transition='stroke-dashoffset 1.1s var(--ease)';p.style.strokeDashoffset='0';});});
+  }
+  function select(key){
+    var a=ASSETS[key];
+    document.querySelectorAll('.tab').forEach(function(t){t.setAttribute('aria-selected',String(t.dataset.k===key));});
+    var arc=document.getElementById('gauge-arc'),num=document.getElementById('gauge-num'),col=color(a.score);
+    arc.style.stroke=col;arc.style.strokeDashoffset=String(C-(a.score/100)*C);num.style.color=col;
+    if(reduce)num.textContent=a.score;else{var t0=null;(function(){function step(t){if(!t0)t0=t;
+      var k=Math.min((t-t0)/900,1);num.textContent=Math.round(a.score*(1-Math.pow(1-k,3)));
+      if(k<1)requestAnimationFrame(step);else num.textContent=a.score;}requestAnimationFrame(step);})();}
+    var v=document.getElementById('verdict'),vs=vStyle(a.verdict);
+    v.textContent=a.verdict;v.style.color=vs.c;v.style.borderColor=vs.b;v.style.background=vs.bg;
+    var fl=document.getElementById('flags');fl.innerHTML='';
+    a.flags.forEach(function(f){var s=document.createElement('span');s.className='flag'+(f[1]?' '+f[1]:'');s.textContent=f[0];fl.appendChild(s);});
+    document.getElementById('gap-val').textContent=a.gap;
+    document.getElementById('gap-msg').textContent='· '+a.msg;
+    buildChart(a);
+  }
+  var tabs=document.getElementById('tabs');
+  ORDER.forEach(function(k,i){var b=document.createElement('button');b.className='tab';b.dataset.k=k;
+    b.setAttribute('role','tab');b.setAttribute('aria-selected',i===0?'true':'false');
+    b.innerHTML=k+'<small>'+ASSETS[k].verdict+'</small>';
+    b.addEventListener('click',function(){select(k);});tabs.appendChild(b);});
+  var io3=new IntersectionObserver(function(en){en.forEach(function(e){if(e.isIntersecting){select('NVDA');io3.disconnect();}});},{threshold:.25});
+  io3.observe(document.getElementById('monitor'));
+})();
+</script>
+<script>
+(function(){
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var prog=document.getElementById('prog'),orbs=document.querySelectorAll('.orb'),ticking=false;
+  function frame(){
+    var st=window.scrollY||document.documentElement.scrollTop;
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    prog.style.width=(h>0?(st/h*100):0)+'%';
+    if(!reduce){for(var i=0;i<orbs.length;i++){
+      var dir=(i%2?-1:1),depth=0.03*(1+i*0.22);
+      orbs[i].style.marginTop=(dir*st*depth)+'px';}}
+    ticking=false;
+  }
+  function onScroll(){if(ticking)return;ticking=true;requestAnimationFrame(frame);}
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll,{passive:true});
+  frame();
+})();
+</script>
+</body>
+</html>

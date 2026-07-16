@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 360">
+  <rect width="420" height="360" fill="#080B11"/>
+  <g transform="translate(150 20) scale(1.2)">
+  <defs><radialGradient id="g" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFA928" stop-opacity="0.30"/>
+          <stop offset="55%" stop-color="#FFA928" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#FFA928" stop-opacity="0"/>
+        </radialGradient></defs>
+  <circle cx="50" cy="50" r="50" fill="url(#g)"/>
+  <path d="M50 12 a38 38 0 1 1 -26.9 64.6" fill="none" stroke="#FFA928"
+        stroke-width="6.6" stroke-linecap="round"/>
+  <path d="M50 29.5 a20.5 20.5 0 1 1 -14.5 34.85" fill="none" stroke="#E9ECF2"
+        stroke-width="6.6" stroke-linecap="round"/>
+  <circle cx="50" cy="50" r="6.2" fill="#FFA928"/>
+</g>
+  <text x="210" y="270" text-anchor="middle" font-family="IBM Plex Mono" font-weight="600"
+    font-size="70" letter-spacing="17" fill="#E9ECF2">LATCH</text>
+  <text x="212" y="305" text-anchor="middle" font-family="IBM Plex Mono" font-weight="400"
+    font-size="14.5" letter-spacing="4" fill="#7A8A9D">RISK LAYER · TOKENIZED EQUITIES</text>
+</svg>
