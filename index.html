@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LATCH — The risk layer for tokenized equities</title>
 <meta name="virtual-protocol-site-verification" content="7c9fc3345f3316a0519a73539d85cef7" />
-<meta name="description" content="LATCH is the risk layer for tokenized equities on Robinhood Chain. Stock Tokens trade 24/7; their price feeds update 24/5. LATCH scores the gap.">
+<meta name="description" content="LATCH is the risk layer for tokenized equities on Elysium and Hyperliquid Chain. Stock Tokens trade 24/7; their price feeds update 24/5. LATCH scores the gap.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/favicon-180.png">
@@ -172,8 +172,7 @@
   .sec-head{max-width:64ch;margin-bottom:clamp(32px,4vw,48px)}
   .sec-head .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .sec-head h2{font-family:var(--serif);font-weight:500;font-size:clamp(24px,3.4vw,38px);line-height:1.15;
-    letter-spacing:-.015em;margin-top:14px}
-  .sec-head p{margin-top:14px;color:var(--muted);max-width:58ch}
+    letter-spacing:-.015em;margin-top:14px}  .sec-head p{margin-top:14px;color:var(--muted);max-width:58ch}
 
   /* SPOTS */
   .spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1px;background:var(--rule);
@@ -327,7 +326,7 @@
 
 <header id="top">
   <div class="wrap">
-    <p class="eyebrow reveal">The risk layer for tokenized equities · Robinhood Chain</p>
+    <p class="eyebrow reveal">The risk layer for tokenized equities · Elysium and Hyperliquid Chain</p>
     <h1 class="reveal d1">Your collateral trades all week. Its price feed <em>doesn't.</em></h1>
     <p class="lede reveal d2">Stock Tokens trade 24/7 on-chain. The Chainlink feeds that price them update <strong>24/5</strong>, following US market hours. LATCH scores what happens in the hours between — and tells you before your position finds out.</p>
 
@@ -347,9 +346,7 @@
         <div class="stat"><b class="amber" data-count="80.7" data-suffix="%">0%</b><small>Of the week, blind</small></div>
         <div class="stat"><b id="next-label">—</b><small id="next-sub">Next transition</small></div>
       </div>
-    </div>
-
-    <div class="cta-row reveal d4">
+    </div>    <div class="cta-row reveal d4">
       <a class="btn primary" href="#sessions">See the live feed status</a>
       <a class="btn ghost" href="#status">Build status</a>
     </div>
@@ -369,14 +366,14 @@
         <p>When the market is closed — weekends, holidays, unscheduled halts — the feed holds its last value. Chainlink's own guidance is that protocols should pause or restrict activity in this state. The token keeps trading on Uniswap regardless.</p>
         <p class="src">Chainlink · 24/5 US Equities guide</p></div>
       <div class="spot reveal d1"><code>oraclePaused()</code><h3>The silent one</h3>
-        <p>While a corporate action is processed, the token's oracle is paused. Robinhood's docs state the flag is advisory and not enforced on-chain — a paused oracle can still return a value. A protocol that never checks it liquidates on a stale price and throws no error.</p>
-        <p class="src">Robinhood Chain · Oracles &amp; price feeds</p></div>
+        <p>While a corporate action is processed, the token's oracle is paused. Elysium and Hyperliquid's docs state the flag is advisory and not enforced on-chain — a paused oracle can still return a value. A protocol that never checks it liquidates on a stale price and throws no error.</p>
+        <p class="src">Elysium and Hyperliquid Chain · Oracles &amp; price feeds</p></div>
       <div class="spot reveal d2"><code>uiMultiplier()</code><h3>The drift</h3>
         <p>Dividends are reinvested into the token through a multiplier, so a Stock Token tracks total return, not share price. The two diverge over time. Value collateral against the share price and you are valuing the wrong number.</p>
-        <p class="src">Robinhood Chain · Stock Tokens</p></div>
+        <p class="src">Elysium and Hyperliquid Chain · Stock Tokens</p></div>
       <div class="spot reveal d3"><code>sequencerUptimeFeed</code><h3>The single node</h3>
         <p>This is an L2. During a sequencer outage, feeds go stale while positions stay open. The uptime feed and its grace period have to be checked before any price is trusted — and after it, before any liquidation fires.</p>
-        <p class="src">Robinhood Chain · Oracles &amp; price feeds</p></div>
+        <p class="src">Elysium and Hyperliquid Chain · Oracles &amp; price feeds</p></div>
     </div>
   </div>
 </section>
@@ -387,7 +384,7 @@
     <div class="sec-head reveal">
       <div class="row"><p class="eyebrow">Live feed session</p><span class="badge real"><i></i>Real · your browser clock</span></div>
       <h2>Right now, this is the state every price feed on the chain is in.</h2>
-      <p>US equity feeds share one schedule. This panel reads live from the market calendar — no simulation. When it says stale, every Stock Token feed on Robinhood Chain is holding its last value while the tokens keep trading.</p>
+      <p>US equity feeds share one schedule. This panel reads live from the market calendar — no simulation. When it says stale, every Stock Token feed on Elysium and Hyperliquid Chain is holding its last value while the tokens keep trading.</p>
     </div>
 
     <div class="board reveal d1">
@@ -477,7 +474,7 @@
     <div class="sec-head reveal"><p class="eyebrow">Read this first</p><h2>What you're actually holding.</h2></div>
     <div class="disclose reveal d1">
       <div><h3>Stock Tokens are not shares</h3>
-        <p>They are <strong>tokenised debt securities</strong> issued by Robinhood Assets (Jersey) Limited. They give economic exposure to an underlying equity but confer no legal or beneficial rights in it, and no shareholder rights. Issuer credit risk is part of your position, and part of any score LATCH produces.</p></div>
+        <p>They are <strong>tokenised debt securities</strong> issued by Elysium and Hyperliquid Assets (Jersey) Limited. They give economic exposure to an underlying equity but confer no legal or beneficial rights in it, and no shareholder rights. Issuer credit risk is part of your position, and part of any score LATCH produces.</p></div>
       <div><h3>Availability is restricted</h3>
         <p>Stock Tokens are <strong>not available to US persons</strong>, and are restricted in a number of other jurisdictions. LATCH is a read-only analytics tool and is not an offer to buy, sell, or hold anything.</p></div>
       <div><h3>LATCH is read-only</h3>
@@ -497,7 +494,7 @@
       </a>
       <div class="foot-links"><a href="#spots">Blind spots</a><a href="#sessions">Live status</a><a href="#monitor">Demo</a><a href="#status">Build</a></div>
     </div>
-    <p class="legal">LATCH is an independent project. It is not affiliated with, endorsed by, sponsored by, or connected to Robinhood Markets, Inc. or any of its subsidiaries. "Robinhood" and "Robinhood Chain" are used only to identify the network LATCH reads from. Nothing here is financial, investment, legal, or tax advice.</p>
+    <p class="legal">LATCH is an independent project. It is not affiliated with, endorsed by, sponsored by, or connected to Elysium and Hyperliquid Markets, Inc. or any of its subsidiaries. "Elysium and Hyperliquid" and "Elysium and Hyperliquid Chain" are used only to identify the network LATCH reads from. Nothing here is financial, investment, legal, or tax advice.</p>
   </div>
 </footer>
 
@@ -522,8 +519,7 @@
     return{dow:days[o.weekday],hour:h,min:parseInt(o.minute,10)};
   }
   function stripIndex(p){return ((p.dow+6)%7)*24+p.hour+p.min/60;}
-  function isOpen(p){if(p.dow===0||p.dow===6)return false;var t=p.hour+p.min/60;return t>=OPEN_H&&t<CLOSE_H;}
-  function pad(n){return n<10?'0'+n:''+n;}
+  function isOpen(p){if(p.dow===0||p.dow===6)return false;var t=p.hour+p.min/60;return t>=OPEN_H&&t<CLOSE_H;}  function pad(n){return n<10?'0'+n:''+n;}
   function fmtDur(h){var H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0;}
     return H+'h '+pad(M)+'m';}
   function hoursUntilNextOpen(p){var t=p.hour+p.min/60,d=p.dow;
